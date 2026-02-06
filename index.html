@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Load the Model Data -->
+<script src="model_data.js"></script>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AERO-GRAV | Neural Intelligence</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&family=Space+Grotesk:wght@300;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #030305;
+            --glass-bg: rgba(20, 20, 35, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --neon-blue: #00f3ff;
+            --neon-purple: #bc13fe;
+            --neon-green: #0aff68;
+            --text-main: #ffffff;
+            --text-muted: #8b9bb4;
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            margin: 0;
+            padding: 40px;
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(188, 19, 254, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 243, 255, 0.1) 0%, transparent 40%);
+            overflow-x: hidden;
+            box-sizing: border-box;
+        }
+
+        /* Animated Grid Background */
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 200vw;
+            height: 200vh;
+            background-image:
+                linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            transform: perspective(500px) rotateX(60deg) translateY(-100px) translateZ(-200px);
+            animation: gridMove 20s linear infinite;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        @keyframes gridMove {
+            0% {
+                transform: perspective(500px) rotateX(60deg) translateY(0) translateZ(-200px);
+            }
+
+            100% {
+                transform: perspective(500px) rotateX(60deg) translateY(40px) translateZ(-200px);
+            }
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 60px;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 20px;
+        }
+
+        h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 3.5rem;
+            margin: 0;
+            background: linear-gradient(to right, #fff, #8b9bb4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            font-family: 'Space Grotesk', sans-serif;
+            color: var(--neon-blue);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 2.5fr 1fr;
+            grid-template-rows: auto auto;
+            gap: 30px;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeIn 1s ease-out forwards 2s;
+            /* Wait for loader */
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 30px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .card:hover {
+            transform: translateY(-5px) scale(1.01);
+            border-color: var(--neon-blue);
+            box-shadow: 0 10px 40px rgba(0, 243, 255, 0.15);
+        }
+
+        .card h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin: 0 0 25px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card h2::after {
+            content: '';
+            display: block;
+            width: 30px;
+            height: 2px;
+            background: var(--neon-blue);
+        }
+
+        /* KPI Stats */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        .kpi-item {
+            text-align: left;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            border-left: 3px solid var(--neon-purple);
+        }
+
+        .kpi-item.blue {
+            border-color: var(--neon-blue);
+        }
+
+        .kpi-item.green {
+            border-color: var(--neon-green);
+        }
+
+        .kpi-val {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #fff;
+            margin: 5px 0;
+        }
+
+        .kpi-label {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Loading Screen */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: var(--bg-deep);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            transition: opacity 0.8s ease-out;
+        }
+
+        .loader-bar {
+            width: 300px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .loader-progress {
+            width: 0%;
+            height: 100%;
+            background: var(--neon-blue);
+            box-shadow: 0 0 10px var(--neon-blue);
+            transition: width 0.2s linear;
+        }
+
+        .log-text {
+            font-family: 'Space Grotesk', monospace;
+            color: var(--neon-blue);
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+
+        /* Utility */
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        button {
+            background: transparent;
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 10px 20px;
+            font-family: 'Space Grotesk', sans-serif;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 20px var(--neon-blue);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="grid-bg"></div>
+
+    <!-- AI Loader -->
+    <div id="loader">
+        <h2 style="font-family: 'Space Grotesk'; letter-spacing: 5px;">AERO-GRAV</h2>
+        <div class="loader-bar">
+            <div class="loader-progress" id="progress"></div>
+        </div>
+        <div class="log-text" id="log">Initializing Neural Core...</div>
+    </div>
+
+    <header>
+        <div>
+            <div class="subtitle">Neural Intelligence Platform</div>
+            <h1>Matrix Analytics</h1>
+        </div>
+        <div>
+            <span style="color: var(--neon-green)">● SYSTEM ACTIVE</span>
+        </div>
+    </header>
+
+    <div class="dashboard-container">
+
+        <!-- Main Matrix Plot -->
+        <div class="card">
+            <h2>Customer Matrix Segmentation <span>v2.1</span></h2>
+            <canvas id="matrixChart" height="120"></canvas>
+        </div>
+
+        <!-- KPI Sidepanel -->
+        <div class="card kpi-grid">
+            <h2>Live Insights</h2>
+
+            <div class="kpi-item blue">
+                <div class="kpi-label">Projected Annual Volume</div>
+                <div class="kpi-val" id="kpi-vol">0</div>
+                <div style="color: var(--neon-blue); font-size: 0.8rem;">▲ 12.4% vs Last Year</div>
+            </div>
+
+            <div class="kpi-item text">
+                <div class="kpi-label">High-Value Retention</div>
+                <div class="kpi-val" id="kpi-churn">0%</div>
+                <div style="color: var(--neon-purple); font-size: 0.8rem;">Based on 60mo Trend</div>
+            </div>
+
+            <div class="kpi-item green">
+                <div class="kpi-label">Strategic Partners</div>
+                <div class="kpi-val" id="kpi-partners">0</div>
+                <div style="color: var(--neon-green); font-size: 0.8rem;">Ready for Zero-Point</div>
+            </div>
+
+            <button onclick="window.location.reload()">Re-Run Analysis</button>
+        </div>
+
+        <!-- Trend Forecast -->
+        <div class="card full-width">
+            <h2>High-Value Acquisition Targets (18-Month Forecast)</h2>
+            <canvas id="trendChart" height="60"></canvas>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Simulation Logic ---
+
+        // Loader Simulation
+        const logs = [
+            "Loading Modules...",
+            "Connecting to Neural Core...",
+            "Ingesting Customer Firmographics...",
+            "Processing 60-Month Buying History...",
+            "Optimizing LSTM Weights...",
+            "Quantizing Matrix Embeddings...",
+            "Generating Predictions...",
+            "Ready."
+        ];
+
+        let progress = 0;
+        const loaderBar = document.getElementById('progress');
+        const logText = document.getElementById('log');
+        const loader = document.getElementById('loader');
+
+        const runLoader = () => {
+            const interval = setInterval(() => {
+                progress += Math.random() * 5;
+                if (progress > 100) progress = 100;
+
+                loaderBar.style.width = progress + '%';
+
+                // Update text based on progress chunk
+                const logIdx = Math.floor((progress / 100) * (logs.length - 1));
+                logText.innerText = logs[logIdx];
+
+                if (progress === 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        loader.style.opacity = '0';
+                        setTimeout(() => loader.style.display = 'none', 800);
+                    }, 500);
+                }
+            }, 100);
+        };
+
+        // Data Logic
+        const initDashboard = () => {
+            runLoader();
+
+            // Generate Customers
+            const customers = [];
+            let totalVol = 0;
+            let strategicCount = 0;
+            let churnRiskSum = 0;
+
+            for (let i = 0; i < 300; i++) {
+                const vol = Math.random() * 2000 + 100;
+                const tech = Math.random();
+
+                let segment = 'Low-Tier Research';
+                let color = '#444';
+
+                // Logic based on Python script
+                if (vol > 800 && tech > 0.6) {
+                    segment = 'Strategic Partner';
+                    color = '#0aff68';
+                    strategicCount++;
+                    churnRiskSum += 0.05; // Low risk
+                }
+                else if (vol > 800) {
+                    segment = 'Conservative Giant';
+                    color = '#bc13fe';
+                    churnRiskSum += 0.2;
+                }
+                else if (tech > 0.6) {
+                    segment = 'Aggressive Startup';
+                    color = '#00f3ff';
+                    churnRiskSum += 0.4; // High risk/fail rate
+                } else {
+                    churnRiskSum += 0.1;
+                }
+
+                totalVol += vol;
+                customers.push({ x: tech, y: vol, segment, color });
+            }
+
+            // Update KPIs
+            document.getElementById('kpi-vol').innerText = Math.floor(totalVol / 1000) + 'M';
+            document.getElementById('kpi-partners').innerText = strategicCount;
+            document.getElementById('kpi-churn').innerText = (100 - (churnRiskSum / 300) * 100).toFixed(1) + '%';
+
+            // Chart Defaults
+            Chart.defaults.color = '#8b9bb4';
+            Chart.defaults.font.family = "'Space Grotesk', sans-serif";
+
+            // Matrix Chart
+            new Chart(document.getElementById('matrixChart'), {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Customers',
+                        data: customers,
+                        backgroundColor: customers.map(c => c.color),
+                        pointRadius: 5,
+                        pointHoverRadius: 10,
+                        pointHoverBorderColor: '#fff',
+                        pointHoverBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(20, 20, 35, 0.9)',
+                            titleColor: '#fff',
+                            bodyColor: '#00f3ff',
+                            borderColor: 'rgba(255,255,255,0.1)',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: (ctx) => ` ${ctx.raw.segment} | Vol: $${Math.floor(ctx.raw.y)}M`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'Tech Readiness (Processing Capability)', color: '#555' },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        },
+                        y: {
+                            title: { display: true, text: 'Projected Buying Volume', color: '#555' },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        }
+                    }
+                }
+            });
+
+            // Trend Chart
+            const months = Array.from({ length: 18 }, (_, i) => `Month ${i + 1}`);
+            const ctxTrend = document.getElementById('trendChart').getContext('2d');
+
+            // Create gradients
+            const gradient1 = ctxTrend.createLinearGradient(0, 0, 0, 400);
+            gradient1.addColorStop(0, 'rgba(188, 19, 254, 0.5)');
+            gradient1.addColorStop(1, 'rgba(188, 19, 254, 0)');
+
+            const gradient2 = ctxTrend.createLinearGradient(0, 0, 0, 400);
+            gradient2.addColorStop(0, 'rgba(0, 243, 255, 0.5)');
+            gradient2.addColorStop(1, 'rgba(0, 243, 255, 0)');
+
+            new Chart(ctxTrend, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [
+                        {
+                            label: 'Target: Cyberdyne Systems',
+                            data: Array.from({ length: 18 }, () => Math.random() * 50 + 100).map((v, i) => v + i * 10),
+                            borderColor: '#bc13fe',
+                            backgroundColor: gradient1,
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Target: Tyrell Corp',
+                            data: Array.from({ length: 18 }, () => Math.random() * 50 + 50).map((v, i) => v + i * 5),
+                            borderColor: '#00f3ff',
+                            backgroundColor: gradient2,
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'top', align: 'end' }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.05)' } },
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' } }
+                    }
+                }
+            });
+        };
+
+        window.onload = initDashboard;
+
+    </script>
+</body>
+
+</html>
